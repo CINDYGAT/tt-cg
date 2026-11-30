@@ -1,18 +1,18 @@
 # Tiny Tapeout project information
 project:
   title:        "Vaccine vial heat monitor"      # Project title
-  author:       "Cindy Gatica"      # My name
+  author:       "Cindy Gatica"      # name
   discord:      ""      
-  description:  "Heat-exposure monitor for vaccine vials"      # description of what your project does
+  description:  "Heat-exposure monitor for vaccine vials"      # One line description of what the project does
   language:     "Wokwi" # circuit designed in Wokwi (gates, flip-flops and muxes)
   clock_hz:     10       # Clock frequency in Hz. 10 Hz for the demo, 1 Hz = real time
 
-  # How many tiles the design occupies? A single tile is about 167x108 uM.
+  # How many tiles the design occupies. A single tile is about 167x108 uM.
   tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
 
-  # Wokwi project ID
+  # Wokwi project ID: the number at the end of the Wokwi project URL
   # https://wokwi.com/projects/480322745306619905
-  wokwi_id:    480322745306619905
+  wokwi_id:    480322745306619905   
 
 # The pinout of the project.
 pinout:
@@ -24,17 +24,17 @@ pinout:
   ui[4]: "limit_sel[1]"
   ui[5]: "test_mode"
   ui[6]: ""
-  ui[7]: ""
+  ui[7]: "display_mode"
 
   # Outputs
-  uo[0]: "green"
-  uo[1]: "yellow"
-  uo[2]: "red"
-  uo[3]: "buzzer"
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  uo[0]: "green / seg a"
+  uo[1]: "yellow / seg b"
+  uo[2]: "red / seg c"
+  uo[3]: "buzzer / seg d"
+  uo[4]: "seg e (display mode)"
+  uo[5]: "seg f (display mode)"
+  uo[6]: "seg g (display mode)"
+  uo[7]: "dp = red (display mode)"
 
   # Bidirectional pins
   uio[0]: ""
