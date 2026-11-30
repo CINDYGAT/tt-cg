@@ -11,6 +11,8 @@ You can also include images in this folder and reference them in the markdown. E
 
 Vaccines lose potency faster as they warm up. The reaction rate behind that degradation grows exponentially with temperature (Arrhenius law: rate is proportional to exp(-Ea/RT)), so heat damage adds up over time. This chip keeps a running total of that damage, like the heat-sensitive monitors on vaccine vials, and shows green, yellow or red.
 
+The circuit is drawn in Wokwi with basic logic gates, flip-flops and multiplexers (no code): https://wokwi.com/projects/480322745306619905
+
 **Inputs and outputs**
 
 | Pin | Function |
@@ -24,7 +26,7 @@ Vaccines lose potency faster as they warm up. The reaction rate behind that degr
 | `uo_out[2]` | red (discard) |
 | `uo_out[3]` | buzzer |
 
-**Damage table.** A mux acts as a lookup table from temperature code to damage per step. The damage roughly doubles with each warmer bin.
+**Damage table.** Logic gates decode the temperature code into the damage per step. The damage roughly doubles with each warmer bin.
 
 | Code | Temperature | Damage per step |
 |---|---|---|
@@ -39,12 +41,13 @@ Vaccines lose potency faster as they warm up. The reaction rate behind that degr
 
 **Blocks**
 
-1. **Tick generator:** a 6-bit divide-by-60 counter (flip-flops) turns a 1 Hz clock into one step per minute. In test mode a mux bypasses it, so every clock is a step.
-2. **Accumulator:** on each step an adder adds the damage to an 11-bit register of flip-flops.
-3. **Comparators:** a mux picks the limit. One comparator flags a warning (total >= half the limit) and another flags discard (total >= the limit).
-4. **Alarm:** a flip-flop latches the discard state, and the accumulator stops once it is set, so cooling the vial can't undo it. Gates then light one LED: red = latch, yellow = warning AND NOT red, green = NOT (warning OR red). The buzzer follows red.
+1. **Tick generator:** 6 flip-flops form a divide-by-60 counter that turns a 1 Hz clock into one step per minute. In test mode (`ui_in[5]` = 1) an OR gate bypasses it, so every clock is a step.
+2. **Damage decoder:** AND and NOT gates turn the temperature code into the damage (1, 2, 4, 8, 16 or 32), and only let it through on a tick while the vial is not red.
+3. **Accumulator:** 11 flip-flops hold the running total. A chain of XOR, AND and OR gates adds the damage on each tick (a ripple-carry adder that starts at the bit chosen by the temperature).
+4. **Comparators and limit mux:** OR and AND gates compare the total with the thresholds. The limit pins `ui_in[4:3]` drive two 4-to-1 multiplexers (each built from three 2-to-1 muxes) that pick the discard threshold (128, 256, 512 or 1000) and the warning threshold (half of it).
+5. **Alarm:** a flip-flop latches the discard state, and the accumulator stops once it is set, so cooling the vial can't undo it. Gates then light one LED: red = latch, yellow = warning AND NOT red, green = NOT (warning OR red). The buzzer follows red.
 
-In total there are 18 flip-flops (11 + 6 + 1) and 3 muxes (lookup, limit, tick), plus the adder, comparators and output gates. The weights and limits are example values. Real ones come from the vaccine maker's stability data.
+In total there are 18 flip-flops (6 + 11 + 1), 6 two-way multiplexers and 84 logic gates. The weights and limits are example values. Real ones come from the vaccine maker's stability data.
 
 ## How to test
 
@@ -59,7 +62,9 @@ You can run the same tests in simulation or on the demo board.
 
 **Simulation**
 
-Run `make -B` in the `test` folder. This runs the cocotb tests in `test.py`, which check the same rows as the table below and compare every temperature code and limit with a Python model. Then open the waveform with `gtkwave tb.fst tb.gtkw` to watch the accumulator.
+Open the Wokwi project (link above) and press the play button. Use the DIP switches for `ui_in`, the RESET button for `rst_n`, and read the green, yellow, red and buzzer LEDs. Set the clock to 10 Hz and turn on switch 6 (`ui_in[5]`, test mode) to follow the table below.
+
+The `test` folder has a reference model (`src/project.v`) and cocotb tests (`make -B` in `test`). They check the rows of the table below and compare every temperature code and limit with a Python model. The gate-level circuit gives the same result clock by clock.
 
 **Expected results**
 
