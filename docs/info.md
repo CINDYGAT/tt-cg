@@ -20,11 +20,14 @@ The circuit is drawn in Wokwi with basic logic gates, flip-flops and multiplexer
 | `ui_in[2:0]` | temperature code (0-7) |
 | `ui_in[4:3]` | discard limit: 128, 256, 512 or 1000 |
 | `ui_in[5]` | test mode: 1 = one step per clock, 0 = one step per 60 clocks (one minute at 1 Hz) |
+| `ui_in[7]` | display mode: 0 = traffic light, 1 = the 7-segment display shows the letter of the block the vial is in |
 | `rst_n` | new vial: clears the total |
 | `uo_out[0]` | green (safe) |
 | `uo_out[1]` | yellow (warning) |
 | `uo_out[2]` | red (discard) |
 | `uo_out[3]` | buzzer |
+
+In display mode (`ui_in[7]` = 1), `uo_out[6:0]` become the segments a to g of a 7-segment display and `uo_out[7]` its dot (lit when red). With `ui_in[7]` = 0 the pins work as listed above and `uo_out[7:4]` stay 0.
 
 **Damage table.** Logic gates decode the temperature code into the damage per step. The damage roughly doubles with each warmer bin.
 
@@ -47,7 +50,18 @@ The circuit is drawn in Wokwi with basic logic gates, flip-flops and multiplexer
 4. **Comparators and limit mux:** OR and AND gates compare the total with the thresholds. The limit pins `ui_in[4:3]` drive two 4-to-1 multiplexers (each built from three 2-to-1 muxes) that pick the discard threshold (128, 256, 512 or 1000) and the warning threshold (half of it).
 5. **Alarm:** a flip-flop latches the discard state, and the accumulator stops once it is set, so cooling the vial can't undo it. Gates then light one LED: red = latch, yellow = warning AND NOT red, green = NOT (warning OR red). The buzzer follows red.
 
-In total there are 18 flip-flops (6 + 11 + 1), 6 two-way multiplexers and 84 logic gates. The weights and limits are example values. Real ones come from the vaccine maker's stability data.
+6. **Display block:** OR, AND and NOT gates work out which block the vial is in, and four 2-to-1 muxes controlled by `ui_in[7]` switch the output pins between the traffic light and the segments of the letter.
+
+**Display mode letters.** The letter says how far the vial has gone through the blocks above. The dot is lit when the vial is red.
+
+| Letter | Block | Meaning |
+|---|---|---|
+| A | tick generator | only the clock runs: the temperature is below 2 °C and no damage is stored |
+| b | damage decoder | the temperature is damaging (code 2-7) but nothing is stored yet |
+| C | accumulator | damage is stored, still below the warning level |
+| d | comparators | warning or discard (dot = red) |
+
+In total there are 18 flip-flops (6 + 11 + 1), 10 two-way multiplexers and 106 logic gates. The weights and limits are example values. Real ones come from the vaccine maker's stability data.
 
 ## How to test
 
@@ -62,9 +76,13 @@ You can run the same tests in simulation or on the demo board.
 
 **Simulation**
 
-Open the Wokwi project (link above) and press the play button. Use the DIP switches for `ui_in`, the RESET button for `rst_n`, and read the green, yellow, red and buzzer LEDs. Set the clock to 10 Hz and turn on switch 6 (`ui_in[5]`, test mode) to follow the table below.
+Open the Wokwi project (link above) and press the play button. Use the DIP switches for `ui_in` (switch 8 is the display mode), the RESET button for `rst_n`, and read the green, yellow, red and buzzer LEDs or the 7-segment display. Set the clock to 10 Hz and turn on switch 6 (`ui_in[5]`, test mode) to follow the table below.
 
-The `test` folder has a reference model (`src/project.v`) and cocotb tests (`make -B` in `test`). They check the rows of the table below and compare every temperature code and limit with a Python model. The gate-level circuit gives the same result clock by clock.
+The `test` folder has a reference model of the traffic light (`src/project.v`, display mode off) and cocotb tests (`make -B` in `test`). They check the rows of the table below and compare every temperature code and limit with a Python model. The gate-level circuit gives the same result clock by clock, and its display mode was checked against the standard 7-segment codes of A, b, C and d.
+
+**Display check**
+
+Set `ui_in[7]` = 1. After a reset, a cold vial (code 000) shows A and never changes. With test mode, limit 128 and code 111 the display shows b, C, d, d and then d with the dot (red), one letter per clock. With code 010 it shows b for one clock, C for 63 clocks and then d. Cooling the vial (code 000) keeps C, because the damage is remembered; reset goes back to A.
 
 **Expected results**
 
@@ -85,4 +103,4 @@ Pass: every row matches, and reset always returns to green only.
 
 ## External hardware
 
-Green, yellow and red LEDs (with resistors) on `uo_out[0]`, `uo_out[1]` and `uo_out[2]`, and a buzzer on `uo_out[3]`. The demo board's DIP switches supply the temperature code, and segments a to d of its 7-segment display mirror the four output pins, so you can test before wiring any LEDs. A real temperature sensor with comparators can replace the switches later.
+Green, yellow and red LEDs (with resistors) on `uo_out[0]`, `uo_out[1]` and `uo_out[2]`, and a buzzer on `uo_out[3]`. The demo board's DIP switches supply the temperature code, and its 7-segment display is wired to the eight output pins: with `ui_in[7]` = 0 segments a to d mirror the traffic light, so you can test before wiring any LEDs, and with `ui_in[7]` = 1 it shows the block letter. In display mode the LEDs and the buzzer see the segment signals, so switch it off (or unplug them) when the monitor is in use. A real temperature sensor with comparators can replace the switches later.
