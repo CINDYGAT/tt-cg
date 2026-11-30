@@ -1,20 +1,20 @@
 # Tiny Tapeout project information
 project:
   title:        "Vaccine vial heat monitor"      # Project title
-  author:       "Cindy Gatica"      # Your name
-  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Heat-exposure monitor for vaccine vials"      # One line description of what your project does
+  author:       "Cindy Gatica"      # My name
+  discord:      ""      
+  description:  "Heat-exposure monitor for vaccine vials"      # description of what your project does
   language:     "Wokwi" # circuit designed in Wokwi (gates, flip-flops and muxes)
   clock_hz:     10       # Clock frequency in Hz. 10 Hz for the demo, 1 Hz = real time
 
-  # How many tiles your design occupies? A single tile is about 167x108 uM.
+  # How many tiles the design occupies? A single tile is about 167x108 uM.
   tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
 
-  # Wokwi project ID: the number at the end of the Wokwi project URL
+  # Wokwi project ID
   # https://wokwi.com/projects/480322745306619905
   wokwi_id:    480322745306619905
 
-# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# The pinout of the project.
 pinout:
   # Inputs
   ui[0]: "temp_code[0]"
